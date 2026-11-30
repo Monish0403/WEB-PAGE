@@ -1,0 +1,43 @@
+
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SH110X.h>
+
+// OLED display declaration
+Adafruit_SH1106G display(128, 64, &Wire, -1);
+
+void setup()
+{
+  // Initialize serial communication
+  Serial.begin(115200);
+
+  // Initialize OLED display
+  display.begin(0x3C, true);
+
+  // Clear display
+  display.clearDisplay();
+
+  // Set text size
+  display.setTextSize(2);
+
+  // Set text color
+  display.setTextColor(SH110X_WHITE);
+
+  // Set cursor position
+  display.setCursor(10, 20);
+
+  // Display message
+  display.println("HELLO");
+
+  display.setTextSize(1);
+  display.setCursor(10, 45);
+  display.println("STM32 OLED");
+
+  // Update display
+  display.display();
+}
+
+void loop()
+{
+  // Empty loop
+}
