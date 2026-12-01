@@ -1,0 +1,27 @@
+#include <SPI.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SH110X.h>
+
+// Pins (STM32 Blue Pill - based board)
+#define OLED_CLK 13
+#define OLED_MOSI 11
+#define OLED_CS 7
+#define OLED_DC 9
+#define OLED_RST 8
+
+Adafruit_SH1106G display = Adafruit_SH1106G(128, 64, &SPI, OLED_DC, OLED_RST, OLED_CS);
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("Waveshare SH1106 OLED Test");
+  Serial.begin(0, true);
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setTextColor(SH110X_WHITE);
+  display.setCursor(0, 20);
+  display.println("Hello");
+  display.display();
+}
+
+void loop() {
+}
