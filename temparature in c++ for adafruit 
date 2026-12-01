@@ -1,0 +1,32 @@
+#include<Wire.h>
+#include<Adafruit_Sensor.h>
+#include<Adafruit_HTU21DF.h>
+Adafruit_HTU21DF htu=Adafruit_HTU21DF();
+
+void setup() 
+{
+  Serial.begin(115200);
+  Wire.begin();
+  Serial.println("HTU21DF SENSOR TESTING...");
+ if(!htu.begin())
+ {
+  Serial.println("HTU21DF NOT FOUND !");
+ 
+  while(1);
+
+}
+Serial.println("HTU21DF IS DETECTED.");
+}
+
+
+void loop()
+{
+  float temperature=htu.readTemperature();
+  float humidity=htu.readHumidity();
+  Serial.print("Temperature:");
+  Serial.print(temperature);
+  Serial.println("c");
+  Serial.print("Humidity:");
+  Serial.print(humidity);
+  Serial.println("%");
+}
