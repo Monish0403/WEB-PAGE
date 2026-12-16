@@ -1,0 +1,493 @@
+/*
+ * Student Record Management System
+ * Data structure: Singly Linked List
+ *
+ * Features:
+ * 1. Add a student
+ * 2. Display all students
+ * 3. Search by USN
+ * 4. Update a student
+ * 5. Delete a student
+ * 6. Show summary: total, average, topper and semester counts
+ * 7. Save and load records from students.txt
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+#define USN_SIZE 30
+#define NAME_SIZE 100
+#define FILE_NAME "students.txt"
+#define MAX_SEMESTER 8
+
+typedef struct Student {
+    char usn[USN_SIZE];
+    char name[NAME_SIZE];
+    int semester;
+    float marks;
+    struct Student *next;
+} Student;
+
+/* --------------------------- Input utilities --------------------------- */
+
+void trim_newline(char *text) {
+    text[strcspn(text, "\n")] = '\0';
+}
+
+void trim_spaces(char *text) {
+    char *start = text;
+    char *end;
+
+    while (isspace((unsigned char)*start)) start++;
+
+    if (start != text) memmove(text, start, strlen(start) + 1);
+
+    end = text + strlen(text);
+    while (end > text && isspace((unsigned char)*(end - 1))) end--;
+    *end = '\0';
+}
+
+void read_text(const char *prompt, char *buffer, size_t size) {
+    int extra;
+
+    while (1) {
+        printf("%s", prompt);
+
+        if (fgets(buffer, (int)size, stdin) == NULL) {
+            buffer[0] = '\0';
+            return;
+        }
+
+        if (strchr(buffer, '\n') == NULL) {
+            while ((extra = getchar()) != '\n' && extra != EOF) {
+                /* Discard input that does not fit in the buffer. */
+            }
+        }
+
+        trim_newline(buffer);
+        trim_spaces(buffer);
+
+        if (buffer[0] != '\0') return;
+        printf("Input cannot be empty. Please try again.\n");
+    }
+}
+
+int read_integer(const char *prompt, int minimum, int maximum) {
+    char input[100];
+    char extra;
+    int value;
+
+    while (1) {
+        printf("%s", prompt);
+
+        if (fgets(input, sizeof(input), stdin) == NULL) exit(EXIT_FAILURE);
+
+        if (sscanf(input, " %d %c", &value, &extra) == 1 &&
+            value >= minimum && value <= maximum) {
+            return value;
+        }
+
+        printf("Enter a number from %d to %d.\n", minimum, maximum);
+    }
+}
+
+float read_marks(const char *prompt) {
+    char input[100];
+    char extra;
+    float marks;
+
+    while (1) {
+        printf("%s", prompt);
+
+        if (fgets(input, sizeof(input), stdin) == NULL) exit(EXIT_FAILURE);
+
+        if (sscanf(input, " %f %c", &marks, &extra) == 1 &&
+            marks >= 0.0f && marks <= 100.0f) {
+            return marks;
+        }
+
+        printf("Enter marks from 0 to 100.\n");
+    }
+}
+
+int contains_pipe(const char *text) {
+    return strchr(text, '|') != NULL;
+}
+
+/* --------------------------- Linked-list operations -------------------- */
+
+Student *create_student(const char *usn, const char *name,
+                        int semester, float marks) {
+    Student *new_student = malloc(sizeof(Student));
+
+    if (new_student == NULL) {
+        printf("Memory allocation failed.\n");
+        return NULL;
+    }
+
+    strncpy(new_student->usn, usn, USN_SIZE - 1);
+    new_student->usn[USN_SIZE - 1] = '\0';
+    strncpy(new_student->name, name, NAME_SIZE - 1);
+    new_student->name[NAME_SIZE - 1] = '\0';
+    new_student->semester = semester;
+    new_student->marks = marks;
+    new_student->next = NULL;
+
+    return new_student;
+}
+
+Student *search_student(Student *head, const char *usn) {
+    Student *current = head;
+
+    while (current != NULL) {
+        if (strcmp(current->usn, usn) == 0) return current;
+        current = current->next;
+    }
+
+    return NULL;
+}
+
+int add_student(Student **head, const char *usn, const char *name,
+                int semester, float marks) {
+    Student *new_student;
+    Student *current;
+
+    if (search_student(*head, usn) != NULL) {
+        return 0; /* Duplicate USN. */
+    }
+
+    new_student = create_student(usn, name, semester, marks);
+    if (new_student == NULL) return -1;
+
+    if (*head == NULL) {
+        *head = new_student;
+        return 1;
+    }
+
+    current = *head;
+    while (current->next != NULL) current = current->next;
+    current->next = new_student;
+    return 1;
+}
+
+int update_student(Student *head, const char *usn, const char *name,
+                   int semester, float marks) {
+    Student *student = search_student(head, usn);
+
+    if (student == NULL) return 0;
+
+    strncpy(student->name, name, NAME_SIZE - 1);
+    student->name[NAME_SIZE - 1] = '\0';
+    student->semester = semester;
+    student->marks = marks;
+    return 1;
+}
+
+int delete_student(Student **head, const char *usn) {
+    Student *current = *head;
+    Student *previous = NULL;
+
+    while (current != NULL) {
+        if (strcmp(current->usn, usn) == 0) {
+            if (previous == NULL) *head = current->next;
+            else previous->next = current->next;
+
+            free(current);
+            return 1;
+        }
+
+        previous = current;
+        current = current->next;
+    }
+
+    return 0;
+}
+
+int count_students(const Student *head) {
+    int count = 0;
+    const Student *current = head;
+
+    while (current != NULL) {
+        count++;
+        current = current->next;
+    }
+
+    return count;
+}
+
+void free_students(Student **head) {
+    Student *current = *head;
+    Student *next;
+
+    while (current != NULL) {
+        next = current->next;
+        free(current);
+        current = next;
+    }
+
+    *head = NULL;
+}
+
+/* --------------------------- Display operations ------------------------ */
+
+void print_student(const Student *student, int number) {
+    printf("%-4d %-18s %-25s %-10d %6.2f\n",
+           number, student->usn, student->name,
+           student->semester, student->marks);
+}
+
+void display_students(const Student *head) {
+    const Student *current = head;
+    int number = 1;
+
+    printf("\n==================== ALL STUDENTS ====================\n");
+    printf("%-4s %-18s %-25s %-10s %6s\n",
+           "No.", "USN", "Name", "Semester", "Marks");
+    printf("-------------------------------------------------------\n");
+
+    while (current != NULL) {
+        print_student(current, number++);
+        current = current->next;
+    }
+
+    if (number == 1) printf("No student records found.\n");
+}
+
+void display_one_student(const Student *student) {
+    if (student == NULL) {
+        printf("Student not found.\n");
+        return;
+    }
+
+    printf("\nUSN      : %s\n", student->usn);
+    printf("Name     : %s\n", student->name);
+    printf("Semester : %d\n", student->semester);
+    printf("Marks    : %.2f\n", student->marks);
+}
+
+void search_student_menu(Student *head) {
+    char usn[USN_SIZE];
+
+    read_text("Enter USN to search: ", usn, sizeof(usn));
+    display_one_student(search_student(head, usn));
+}
+
+void add_student_menu(Student **head) {
+    char usn[USN_SIZE];
+    char name[NAME_SIZE];
+    int semester;
+    float marks;
+    int result;
+
+    read_text("Enter USN: ", usn, sizeof(usn));
+    read_text("Enter student name: ", name, sizeof(name));
+
+    if (contains_pipe(usn) || contains_pipe(name)) {
+        printf("The characters '|' are not allowed.\n");
+        return;
+    }
+
+    semester = read_integer("Enter semester (1-8): ", 1, MAX_SEMESTER);
+    marks = read_marks("Enter marks (0-100): ");
+    result = add_student(head, usn, name, semester, marks);
+
+    if (result == 1) printf("Student added successfully.\n");
+    else if (result == 0) printf("A student with this USN already exists.\n");
+    else printf("Student could not be added.\n");
+}
+
+void update_student_menu(Student *head) {
+    char usn[USN_SIZE];
+    char name[NAME_SIZE];
+    int semester;
+    float marks;
+
+    read_text("Enter USN to update: ", usn, sizeof(usn));
+
+    if (search_student(head, usn) == NULL) {
+        printf("Student not found.\n");
+        return;
+    }
+
+    read_text("Enter new name: ", name, sizeof(name));
+
+    if (contains_pipe(name)) {
+        printf("The character '|' is not allowed.\n");
+        return;
+    }
+
+    semester = read_integer("Enter new semester (1-8): ", 1, MAX_SEMESTER);
+    marks = read_marks("Enter new marks (0-100): ");
+
+    update_student(head, usn, name, semester, marks);
+    printf("Student updated successfully.\n");
+}
+
+void delete_student_menu(Student **head) {
+    char usn[USN_SIZE];
+
+    read_text("Enter USN to delete: ", usn, sizeof(usn));
+
+    if (delete_student(head, usn)) printf("Student deleted successfully.\n");
+    else printf("Student not found.\n");
+}
+
+/* --------------------------- Summary operation ------------------------- */
+
+void display_summary(const Student *head) {
+    const Student *current = head;
+    const Student *topper = NULL;
+    int total = 0;
+    float total_marks = 0.0f;
+    int semester_counts[MAX_SEMESTER + 1] = {0};
+    int semester;
+
+    while (current != NULL) {
+        total++;
+        total_marks += current->marks;
+
+        if (topper == NULL || current->marks > topper->marks) {
+            topper = current;
+        }
+
+        if (current->semester >= 1 && current->semester <= MAX_SEMESTER) {
+            semester_counts[current->semester]++;
+        }
+
+        current = current->next;
+    }
+
+    printf("\n====================== SUMMARY ======================\n");
+    printf("Total students : %d\n", total);
+
+    if (total == 0) {
+        printf("Average marks  : 0.00\n");
+        printf("Topper         : No records\n");
+        return;
+    }
+
+    printf("Average marks  : %.2f\n", total_marks / total);
+    printf("Topper         : %s (%s) - %.2f marks\n",
+           topper->name, topper->usn, topper->marks);
+
+    printf("Students by semester:\n");
+    for (semester = 1; semester <= MAX_SEMESTER; semester++) {
+        if (semester_counts[semester] > 0) {
+            printf("  Semester %d: %d\n", semester, semester_counts[semester]);
+        }
+    }
+}
+
+/* --------------------------- File operations --------------------------- */
+
+void save_students(const Student *head) {
+    const Student *current = head;
+    FILE *file = fopen(FILE_NAME, "w");
+
+    if (file == NULL) {
+        printf("Unable to save records to %s.\n", FILE_NAME);
+        return;
+    }
+
+    while (current != NULL) {
+        fprintf(file, "%s|%s|%d|%.2f\n",
+                current->usn, current->name,
+                current->semester, current->marks);
+        current = current->next;
+    }
+
+    fclose(file);
+    printf("Records saved to %s.\n", FILE_NAME);
+}
+
+void load_students(Student **head) {
+    char line[300];
+    char usn[USN_SIZE];
+    char name[NAME_SIZE];
+    int semester;
+    float marks;
+    int loaded = 0;
+    FILE *file = fopen(FILE_NAME, "r");
+
+    if (file == NULL) return;
+
+    while (fgets(line, sizeof(line), file) != NULL) {
+        trim_newline(line);
+
+        if (sscanf(line, "%29[^|]|%99[^|]|%d|%f",
+                   usn, name, &semester, &marks) == 4 &&
+            semester >= 1 && semester <= MAX_SEMESTER &&
+            marks >= 0.0f && marks <= 100.0f) {
+            if (add_student(head, usn, name, semester, marks) == 1) {
+                loaded++;
+            }
+        }
+    }
+
+    fclose(file);
+
+    if (loaded > 0) printf("Loaded %d record(s) from %s.\n", loaded, FILE_NAME);
+}
+
+/* --------------------------- Main menu ------------------------------- */
+
+void show_menu(void) {
+    printf("\n========== STUDENT RECORD MANAGEMENT ==========\n");
+    printf("1. Add student\n");
+    printf("2. Display all students\n");
+    printf("3. Search student by USN\n");
+    printf("4. Update student\n");
+    printf("5. Delete student\n");
+    printf("6. Show summary\n");
+    printf("7. Save records\n");
+    printf("0. Save and exit\n");
+    printf("===============================================\n");
+}
+
+int main(void) {
+    Student *head = NULL;
+    int choice;
+
+    load_students(&head);
+    printf("Student Record Management System using Singly Linked List\n");
+
+    do {
+        show_menu();
+        choice = read_integer("Enter your choice: ", 0, 7);
+
+        switch (choice) {
+            case 1:
+                add_student_menu(&head);
+                break;
+            case 2:
+                display_students(head);
+                break;
+            case 3:
+                search_student_menu(head);
+                break;
+            case 4:
+                update_student_menu(head);
+                break;
+            case 5:
+                delete_student_menu(&head);
+                break;
+            case 6:
+                display_summary(head);
+                break;
+            case 7:
+                save_students(head);
+                break;
+            case 0:
+                save_students(head);
+                printf("Program closed.\n");
+                break;
+            default:
+                printf("Invalid choice.\n");
+        }
+    } while (choice != 0);
+
+    free_students(&head);
+    return 0;
+}
