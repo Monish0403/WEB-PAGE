@@ -1,0 +1,361 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+
+/* ----------------------------- Circular Queue -------------------------- */
+
+char circular_queue[MAX];
+int queue_front = 0;
+int queue_rear = -1;
+int queue_count = 0;
+
+void queue_insert(void) {
+    char input[20];
+
+    if (queue_count == MAX) {
+        printf("Circular Queue Overflow: queue is full.\n");
+        return;
+    }
+
+    read_line("Enter one character: ", input, sizeof(input));
+    if (input[0] == '\0') {
+        printf("A character is required.\n");
+        return;
+    }
+
+    queue_rear = (queue_rear + 1) % MAX;
+    circular_queue[queue_rear] = input[0];
+    queue_count++;
+    printf("'%c' inserted into the circular queue.\n", input[0]);
+}
+
+void queue_delete(void) {
+    char deleted;
+
+    if (queue_count == 0) {
+        printf("Circular Queue Underflow: queue is empty.\n");
+        return;
+    }
+
+    deleted = circular_queue[queue_front];
+    queue_front = (queue_front + 1) % MAX;
+    queue_count--;
+    printf("Deleted element: %c\n", deleted);
+}
+
+void queue_display(void) {
+    int i;
+    int index;
+
+    if (queue_count == 0) {
+        printf("Circular Queue is empty.\n");
+        return;
+    }
+
+    printf("Circular Queue: ");
+    for (i = 0; i < queue_count; i++) {
+        index = (queue_front + i) % MAX;
+        printf("%c", circular_queue[index]);
+        if (i < queue_count - 1) printf(" -> ");
+    }
+    printf("\nFront: %c, Rear: %c\n",
+           circular_queue[queue_front], circular_queue[queue_rear]);
+}
+
+void circular_queue_menu(void) {
+    int choice;
+
+    do {
+        printf("\n========== CIRCULAR QUEUE MENU ==========\n");
+        printf("1. Insert\n");
+        printf("2. Delete\n");
+        printf("3. Display\n");
+        printf("0. Back to main menu\n");
+
+        choice = read_integer("Enter your choice: ", 0, 3);
+
+        switch (choice) {
+            case 1:
+                queue_insert();
+                break;
+            case 2:
+                queue_delete();
+                break;
+            case 3:
+                queue_display();
+                break;
+            case 0:
+                break;
+        }
+    } while (choice != 0);
+}
+
+/* ----------------------------- Integer Stack --------------------------- */
+
+int integer_stack[MAX];
+int stack_top = -1;
+
+void stack_push(void) {
+    int item;
+
+    if (stack_top == MAX - 1) {
+        printf("Stack Overflow: stack is full.\n");
+        return;
+    }
+
+    item = read_integer("Enter an integer: ", -2147483647, 2147483647);
+    integer_stack[++stack_top] = item;
+    printf("%d pushed onto the stack.\n", item);
+}
+
+void stack_pop(void) {
+    if (stack_top == -1) {
+        printf("Stack Underflow: stack is empty.\n");
+        return;
+    }
+
+    printf("Popped element: %d\n", integer_stack[stack_top--]);
+}
+
+void stack_peek(void) {
+    if (stack_top == -1) {
+        printf("Stack is empty.\n");
+        return;
+    }
+
+    printf("Top element: %d\n", integer_stack[stack_top]);
+}
+
+void stack_display(void) {
+    int i;
+
+    if (stack_top == -1) {
+        printf("Stack is empty.\n");
+        return;
+    }
+
+    printf("Stack contents from TOP to BOTTOM: ");
+    for (i = stack_top; i >= 0; i--) {
+        printf("%d", integer_stack[i]);
+        if (i > 0) printf(" -> ");
+    }
+    printf("\n");
+}
+
+void integer_stack_menu(void) {
+    int choice;
+
+    do {
+        printf("\n============= STACK MENU =============\n");
+        printf("1. Push\n");
+        printf("2. Pop\n");
+        printf("3. Peek\n");
+        printf("4. Display\n");
+        printf("0. Back to main menu\n");
+
+        choice = read_integer("Enter your choice: ", 0, 4);
+
+        switch (choice) {
+            case 1:
+                stack_push();
+                break;
+            case 2:
+                stack_pop();
+                break;
+            case 3:
+                stack_peek();
+                break;
+            case 4:
+                stack_display();
+                break;
+            case 0:
+                break;
+        }
+    } while (choice != 0);
+}
+
+/* ---------------------- Student Singly Linked List --------------------- */
+
+typedef struct Student {
+    char usn[USN_SIZE];
+    char name[NAME_SIZE];
+    char department[DEPT_SIZE];
+    int semester;
+    char phone[PHONE_SIZE];
+    struct Student *next;
+} Student;
+
+Student *student_top = NULL;
+
+Student *find_student(const char *usn) {
+    Student *current = student_top;
+
+    while (current != NULL) {
+        if (strcmp(current->usn, usn) == 0) return current;
+        current = current->next;
+    }
+
+    return NULL;
+}
+
+void student_push(void) {
+    Student *new_student;
+
+    new_student = malloc(sizeof(Student));
+    if (new_student == NULL) {
+        printf("Memory allocation failed.\n");
+        return;
+    }
+
+    read_line("Enter USN: ", new_student->usn, sizeof(new_student->usn));
+    if (new_student->usn[0] == '\0' || find_student(new_student->usn) != NULL) {
+        printf("USN is empty or already exists.\n");
+        free(new_student);
+        return;
+    }
+
+    read_line("Enter name: ", new_student->name, sizeof(new_student->name));
+    read_line("Enter department: ", new_student->department,
+              sizeof(new_student->department));
+    new_student->semester = read_integer("Enter semester (1-8): ", 1, 8);
+    read_line("Enter phone number: ", new_student->phone,
+              sizeof(new_student->phone));
+
+    /* PUSH: insert the new student at the beginning of the list. */
+    new_student->next = student_top;
+    student_top = new_student;
+    printf("Student pushed into the linked-list stack.\n");
+}
+
+void student_pop(void) {
+    Student *deleted_student;
+
+    if (student_top == NULL) {
+        printf("Student stack is empty.\n");
+        return;
+    }
+
+    /* POP: remove the first node from the list. */
+    deleted_student = student_top;
+    student_top = student_top->next;
+
+    printf("Deleted student: %s - %s\n",
+           deleted_student->usn, deleted_student->name);
+    free(deleted_student);
+}
+
+void student_peek(void) {
+    if (student_top == NULL) {
+        printf("Student stack is empty.\n");
+        return;
+    }
+
+    printf("\nTop Student Details\n");
+    printf("USN        : %s\n", student_top->usn);
+    printf("Name       : %s\n", student_top->name);
+    printf("Department : %s\n", student_top->department);
+    printf("Semester   : %d\n", student_top->semester);
+    printf("Phone      : %s\n", student_top->phone);
+}
+
+void student_display(void) {
+    Student *current = student_top;
+    int number = 1;
+
+    if (current == NULL) {
+        printf("Student linked list is empty.\n");
+        return;
+    }
+
+    printf("\n================ STUDENT LINKED LIST ================\n");
+    printf("%-4s %-15s %-20s %-18s %-8s %-15s\n",
+           "No.", "USN", "Name", "Department", "Sem", "Phone");
+    printf("------------------------------------------------------\n");
+
+    while (current != NULL) {
+        printf("%-4d %-15s %-20s %-18s %-8d %-15s\n",
+               number++, current->usn, current->name,
+               current->department, current->semester, current->phone);
+        current = current->next;
+    }
+}
+
+void student_sll_menu(void) {
+    int choice;
+
+    do {
+        printf("\n====== STUDENT SLL / STACK MENU ======\n");
+        printf("1. PUSH student\n");
+        printf("2. POP student\n");
+        printf("3. PEEK top student\n");
+        printf("4. DISPLAY linked list\n");
+        printf("0. Back to main menu\n");
+
+        choice = read_integer("Enter your choice: ", 0, 4);
+
+        switch (choice) {
+            case 1:
+                student_push();
+                break;
+            case 2:
+                student_pop();
+                break;
+            case 3:
+                student_peek();
+                break;
+            case 4:
+                student_display();
+                break;
+            case 0:
+                break;
+        }
+    } while (choice != 0);
+}
+
+void free_students(void) {
+    Student *current = student_top;
+    Student *next;
+
+    while (current != NULL) {
+        next = current->next;
+        free(current);
+        current = next;
+    }
+
+    student_top = NULL;
+}
+
+/* -------------------------------- Main --------------------------------- */
+
+int main(void) {
+    int choice;
+
+    do {
+        printf("\n=========== DATA STRUCTURES LAB ===========\n");
+        printf("1. Circular Queue of characters\n");
+        printf("2. Stack operations on integers\n");
+        printf("3. Student Singly Linked List / Stack\n");
+        printf("0. Exit\n");
+        printf("============================================\n");
+
+        choice = read_integer("Enter your choice: ", 0, 3);
+
+        switch (choice) {
+            case 1:
+                circular_queue_menu();
+                break;
+            case 2:
+                integer_stack_menu();
+                break;
+            case 3:
+                student_sll_menu();
+                break;
+            case 0:
+                printf("Program terminated.\n");
+                break;
+        }
+    } while (choice != 0);
+
+    free_students();
+    return 0;
+}
