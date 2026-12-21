@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Worst-Fit Memory Allocation</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f0f2f5;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #22252d;
+            color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            padding: 24px;
+            width: 100%;
+            max-width: 780px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #a0a6b5;
+            font-size: 0.9rem;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 600px) {
+            .inputs {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: #c7ccd6;
+            margin-bottom: 6px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            background-color: #292d36;
+            border: 1px solid #3a3f4b;
+            border-radius: 10px;
+            color: #ffffff;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: #26c281;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        .btn-run {
+            background-color: #26c281;
+            color: #ffffff;
+        }
+
+        .btn-run:hover {
+            background-color: #20a86f;
+        }
+
+        .btn-clear {
+            background-color: #323741;
+            color: #eb6666;
+        }
+
+        .btn-clear:hover {
+            background-color: #3c424e;
+        }
+
+        .panel {
+            background-color: #292d36;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .panel h2 {
+            font-size: 1rem;
+            margin-bottom: 12px;
+            color: #c7ccd6;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #3a3f4b;
+        }
+
+        th {
+            color: #a0a6b5;
+            font-weight: 600;
+        }
+
+        .status-ok {
+            color: #26c281;
+            font-weight: 600;
+        }
+
+        .status-fail {
+            color: #eb6666;
+            font-weight: 600;
+        }
+
+        .blocks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+        }
+
+        .block-card {
+            background-color: #22252d;
+            border: 1px solid #3a3f4b;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 0.85rem;
+        }
+
+        .block-title {
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #f5923e;
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 12px;
+            background-color: #323741;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 6px 0;
+        }
+
+        .bar-used {
+            height: 100%;
+            background-color: #26c281;
+            transition: width 0.3s ease;
+        }
+
+        .summary {
+            font-size: 0.9rem;
+            color: #c7ccd6;
+            line-height: 1.5;
+        }
+
+        .error {
+            color: #eb6666;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Worst-Fit Memory Allocation</h1>
+        <p class="subtitle">Allocates each process to the largest available memory block that fits</p>
+
+        <div class="inputs">
+            <div>
+                <label for="blocks">Memory Block Sizes (KB, comma-separated):</label>
+                <input type="text" id="blocks" value="100, 500, 200, 300, 600" placeholder="e.g. 100, 500, 200, 300, 600">
+            </div>
+            <div>
+                <label for="processes">Process Sizes (KB, comma-separated):</label>
+                <input type="text" id="processes" value="212, 417, 112, 426" placeholder="e.g. 212, 417, 112, 426">
+            </div>
+        </div>
+
+        <div class="buttons">
+            <button class="btn-run" onclick="runWorstFit()">Allocate Memory</button>
+            <button class="btn-clear" onclick="clearAll()">Clear</button>
+        </div>
+
+        <div class="panel" id="resultsPanel">
+            <h2>Allocation Table</h2>
+            <div id="tableContainer"></div>
+        </div>
+
+        <div class="panel" id="blocksPanel">
+            <h2>Memory Blocks Status</h2>
+            <div class="blocks-grid" id="blocksContainer"></div>
+        </div>
+
+        <div class="panel">
+            <div class="summary" id="summary"></div>
+        </div>
+    </div>
+
+    <script>
+        function parseNumbers(text) {
+            const parts = text.split(/[\s,]+/).filter(Boolean);
+            const nums = parts.map(Number);
+            if (nums.length === 0 || nums.some(n => !Number.isFinite(n) || n <= 0)) {
+                return null;
+            }
+            return nums;
+        }
+
+        function runWorstFit() {
+            const blockSizes = parseNumbers(document.getElementById('blocks').value);
+            const processSizes = parseNumbers(document.getElementById('processes').value);
+            const tableContainer = document.getElementById('tableContainer');
+            const blocksContainer = document.getElementById('blocksContainer');
+            const summary = document.getElementById('summary');
+
+            if (!blockSizes || !processSizes) {
+                tableContainer.innerHTML = '<p class="error">Please enter valid positive numbers separated by commas or spaces.</p>';
+                blocksContainer.innerHTML = '';
+                summary.textContent = '';
+                return;
+            }
+
+            const originalBlocks = [...blockSizes];
+            const remaining = [...blockSizes
