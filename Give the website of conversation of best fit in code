@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Line of Best Fit Calculator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f0f2f5;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #22252d;
+            color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            padding: 24px;
+            width: 100%;
+            max-width: 720px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #a0a6b5;
+            font-size: 0.9rem;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 650px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: #c7ccd6;
+            margin-bottom: 6px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 160px;
+            background-color: #292d36;
+            border: 1px solid #3a3f4b;
+            border-radius: 10px;
+            color: #ffffff;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 0.95rem;
+            resize: vertical;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: #26c281;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        .btn-calc {
+            background-color: #26c281;
+            color: #ffffff;
+        }
+
+        .btn-calc:hover {
+            background-color: #20a86f;
+        }
+
+        .btn-clear {
+            background-color: #323741;
+            color: #eb6666;
+        }
+
+        .btn-clear:hover {
+            background-color: #3c424e;
+        }
+
+        .results {
+            background-color: #292d36;
+            border-radius: 10px;
+            padding: 14px;
+            margin-top: 16px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .results .eq {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #26c281;
+            margin-bottom: 4px;
+        }
+
+        .error {
+            color: #eb6666;
+            font-weight: 600;
+        }
+
+        canvas {
+            width: 100%;
+            height: 300px;
+            background-color: #292d36;
+            border-radius: 12px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Line of Best Fit Calculator</h1>
+        <p class="subtitle">Enter one (x, y) data point per line, separated by a comma or space</p>
+
+        <div class="grid">
+            <div>
+                <label for="points">Data Points (x, y):</label>
+                <textarea id="points" placeholder="1, 2&#10;2, 3&#10;3, 5&#10;4, 4&#10;5, 6">1, 2
+2, 3
+3, 5
+4, 4
+5, 6</textarea>
+
+                <div class="buttons">
+                    <button class="btn-calc" onclick="calculateBestFit()">Calculate</button>
+                    <button class="btn-clear" onclick="clearAll()">Clear</button>
+                </div>
+
+                <div class="results" id="results">
+                    Click <strong>Calculate</strong> to see the equation.
+                </div>
+            </div>
+
+            <div>
+                <label>Scatter Plot &amp; Line of Best Fit:</label>
+                <canvas id="chart" width="400" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function parsePoints(text) {
+            const lines = text.split('\n');
+            const points = [];
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed) continue;
+                const parts = trimmed.split(/[\s,]+/).filter(Boolean);
+                if (parts.length !== 2) return null;
+                const x = Number(parts[0]);
+                const y = Number(parts[1]);
+                if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+                points.push({ x, y });
+            }
+            return points;
+        }
+
+        function calculateBestFit() {
+            const input = document.getElementById('points').value;
+            const resultsDiv = document.getElementById('results');
+            const points = parsePoints(input);
+
+            if (!points || points.length < 2) {
+                resultsDiv.innerHTML = '<span class="error">Please enter at least 2 valid (x, y) points.</span>';
+                clearCanvas();
+                return;
+            }
+
+            const n = points.length;
+            let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+
+            for (const p of points) {
+                sumX += p.x;
+                sumY += p.y;
+                sumXY += p.x * p.y;
+                sumXX += p.x * p.x;
+            }
+
+            const denominator = n * sumXX - sumX * sumX;
+            if (denominator === 0) {
+                resultsDiv.innerHTML = '<span class="error">Cannot compute a vertical line (all x values are identical).</span>';
+                clearCanvas();
+                return;
+            }
+
+            const slope = (n * sumXY - sumX * sumY) / denominator;
+            const intercept = (sumY - slope * sumX) / n;
+
+            // Calculate R-squared
+            const meanY = sumY / n;
+            let ssTot = 0, ssRes = 0;
+            for (const p of points) {
+                const predicted = slope * p.x + intercept;
+                ssTot += (p.y - meanY) ** 2;
+                ssRes += (p.y - predicted) ** 2;
+            }
+            const r2 = ssTot === 0 ? 1 : 1 - (ssRes / ssTot);
+
+            const sign = intercept >= 0 ? '+' : '−';
+            const absB = Math.abs(intercept).toFixed(4);
+
+            resultsDiv.innerHTML = `
+                <div class="eq">y = ${slope.toFixed(4)}x ${sign} ${absB}</div>
+                <div>Slope (m): <strong>${slope.toFixed(4)}</strong></div>
+                <div>Y-Intercept (b): <strong>${intercept.toFixed(4)}</strong></div>
+                <div>R² (Fit): <strong>${r2.toFixed(4)}</strong></div>
+                <div>Points (n): <strong>${n}</strong></div>
+            `;
+
+            drawChart(points, slope, intercept);
+        }
+
+        function clearCanvas() {
+            const canvas = document.getElementById('chart');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function drawChart(points, slope, intercept) {
+            const canvas = document.getElementById('chart');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const pad = 36;
+
+            ctx.clearRect(0, 0, w, h);
+
+            let minX = Math.min(...points.map(p => p.x));
+            let maxX = Math.max(...points.map(p => p.x));
+            let minY = Math.min(...points.map(p => p.y));
+            let maxY = Math.max(...points.map(p => p.y));
+
+            const rangeX = maxX - minX || 1;
+            const rangeY = maxY - minY || 1;
+
+            minX -= rangeX * 0.1;
+            maxX += rangeX * 0.1;
+            minY -= rangeY * 0.1;
+            maxY += rangeY * 0.1;
+
+            const toCanvasX = x => pad + ((x - minX) / (maxX - minX)) * (w - pad * 2);
+            const toCanvasY = y => h - pad - ((y - minY) / (maxY - minY)) * (h - pad * 2);
+
+            // Grid axes
+            ctx.strokeStyle = '#3a3f4b';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pad, pad);
+            ctx.lineTo(pad, h - pad);
+            ctx.lineTo(w - pad, h - pad);
+            ctx.stroke();
+
+            // Line of best fit
+            ctx.strokeStyle = '#f5923e';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(toCanvasX(minX), toCanvasY(slope * minX + intercept));
+            ctx.lineTo(toCanvasX(maxX), toCanvasY(slope * maxX + intercept));
+            ctx.stroke();
+
+            // Data points
+            ctx.fillStyle = '#26c281';
+            for (const p of points) {
+                ctx.beginPath();
+                ctx.arc(toCanvasX(p.x), toCanvasY(p.y), 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Axis labels
+            ctx.fillStyle = '#a0a6b5';
+            ctx.font = '11px sans-serif';
+            ctx.fillText(minX.toFixed(1), pad, h - pad + 16);
+            ctx.fillText(maxX.toFixed(1), w - pad - 20, h - pad + 16);
+            ctx.fillText(minY.toFixed(1), 6, h - pad);
+            ctx.fillText(maxY.toFixed(1), 6, pad + 8);
+        }
+
+        function clearAll() {
+            document.getElementById('points').value = '';
+            document.getElementById('results').innerHTML = 'Enter data points and click <strong>Calculate</strong>.';
+            clearCanvas();
+        }
+
+        // Run once on load with the sample data
+        calculateBestFit();
+    </script>
+
+</body>
+</html>
