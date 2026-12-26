@@ -1,0 +1,22 @@
+#include <stdio.h>
+
+int main() {
+    float hit_ratio, tlb_time, mem_time, eat;
+
+    printf("Enter TLB hit ratio (0 to 1, e.g., 0.8 for 80%%): ");
+    scanf("%f", &hit_ratio);
+
+    printf("Enter TLB access time (in ns): ");
+    scanf("%f", &tlb_time);
+
+    printf("Enter main memory access time (in ns): ");
+    scanf("%f", &mem_time);
+
+    // Calculate Effective Access Time (EAT)
+    eat = hit_ratio * (tlb_time + mem_time) + 
+          (1 - hit_ratio) * (tlb_time + 2 * mem_time);
+
+    printf("\nEffective Access Time (EAT) = %.2f ns\n", eat);
+
+    return 0;
+}
