@@ -1,0 +1,5 @@
+Enter TLB hit ratio (0 to 1, e.g., 0.8 for 80%): 0.8
+Enter TLB access time (in ns): 20
+Enter main memory access time (in ns): 100
+
+Effective Access Time (EAT) = 140.00 ns
