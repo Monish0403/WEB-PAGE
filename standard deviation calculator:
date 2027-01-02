@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Standard Deviation Calculator</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #eef2ff;
+      padding: 30px;
+    }
+
+    .box {
+      max-width: 650px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 5px 20px #aaa;
+    }
+
+    h1 {
+      color: #3730a3;
+      text-align: center;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      padding: 12px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      background: #4f46e5;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #3730a3;
+    }
+
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      background: #f1f5f9;
+      border-radius: 10px;
+      line-height: 1.8;
+      font-size: 18px;
+    }
+
+    .error {
+      color: red;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="box">
+    <h1>Standard Deviation Calculator</h1>
+
+    <p>Enter numbers separated by commas, spaces, or new lines:</p>
+
+    <textarea id="numbers" placeholder="Example: 12, 15, 18, 20, 25"></textarea>
+
+    <button onclick="calculate()">Calculate</button>
+    <button onclick="clearData()">Clear</button>
+
+    <p id="error" class="error"></p>
+
+    <div id="result" class="result">
+      Results will appear here.
+    </div>
+  </div>
+
+  <script>
+    function calculate() {
+      const input = document.getElementById("numbers").value.trim();
+      const error = document.getElementById("error");
+      const result = document.getElementById("result");
+
+      error.textContent = "";
+
+      if (input === "") {
+        error.textContent = "Please enter some numbers.";
+        return;
+      }
+
+      const numbers = input
+        .split(/[\s,;]+/)
+        .map(Number);
+
+      if (numbers.some(number => isNaN(number))) {
+        error.textContent = "Please enter valid numbers only.";
+        return;
+      }
+
+      if (numbers.length < 2) {
+        error.textContent = "Please enter at least two numbers.";
+        return;
+      }
+
+      const n = numbers.length;
+
+      const mean =
+        numbers.reduce((sum, number) => sum + number, 0) / n;
+
+      const squaredDifferences =
+        numbers.reduce((sum, number) => {
+          return sum + Math.pow(number - mean, 2);
+        }, 0);
+
+      // Population variance and standard deviation
+      const populationVariance = squaredDifferences / n;
+      const populationSD = Math.sqrt(populationVariance);
+
+      // Sample variance and standard deviation
+      const sampleVariance = squaredDifferences / (n - 1);
+      const sampleSD = Math.sqrt(sampleVariance);
+
+      result.innerHTML = `
+        <strong>Count:</strong> ${n}<br>
+        <strong>Mean:</strong> ${mean.toFixed(4)}<br>
+        <strong>Population Variance:</strong>
+        ${populationVariance.toFixed(4)}<br>
+        <strong>Population Standard Deviation:</strong>
+        ${populationSD.toFixed(4)}<br>
+        <strong>Sample Variance:</strong>
+        ${sampleVariance.toFixed(4)}<br>
+        <strong>Sample Standard Deviation:</strong>
+        ${sampleSD.toFixed(4)}
+      `;
+    }
+
+    function clearData() {
+      document.getElementById("numbers").value = "";
+      document.getElementById("error").textContent = "";
+      document.getElementById("result").innerHTML =
+        "Results will appear here.";
+    }
+  </script>
+</body>
+</html>
