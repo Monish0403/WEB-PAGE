@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workplace & Code Lookup</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Subtle custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header Navigation -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Workplace & Code Lookup</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Directory & quick code finder (saved locally)</p>
+                </div>
+            </div>
+            <button id="openAddModalBtn" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                <span>Add Entry</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- Hero Search Section -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+            <div class="max-w-2xl mx-auto text-center space-y-2 mb-6">
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Find a workplace or code</h2>
+                <p class="text-sm text-slate-500">Enter a person's name (e.g. <span class="font-medium text-slate-700">Marko Chin</span>), company, location, or code below.</p>
+            </div>
+
+            <form id="lookupForm" class="max-w-2xl mx-auto flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                    </svg>
+                    <input
+                        type="text"
+                        id="searchInput"
+                        placeholder="Search name, workplace, role, or code..."
+                        class="w-full pl-11 pr-10 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm sm:text-base text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all"
+                        autocomplete="off"
+                    >
+                    <button
+                        type="button"
+                        id="clearSearchBtn"
+                        class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                        aria-label="Clear search"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <button
+                    type="submit"
+                    class="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm sm:text-base rounded-xl shadow-sm transition-colors cursor-pointer shrink-0"
+                >
+                    Look Up
+                </button>
+            </form>
+
+            <!-- Quick Search Suggestions -->
+            <div class="max-w-2xl mx-auto mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
+                <span class="text-slate-400">Try:</span>
+                <button type="button" class="quick-chip px-2.5 py-1 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 transition-colors cursor-pointer" data-query="Marko Chin">Marko Chin</button>
+                <button type="button" class="quick-chip px-2.5 py-1 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 transition-colors cursor-pointer" data-query="Northstar Logistics">Northstar Logistics</button>
+                <button type="button" class="quick-chip px-2.5 py-1 rounded-full bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-600 transition-colors cursor-pointer" data-query="BLR-204">BLR-204</button>
+            </div>
+        </section>
+
+        <!-- Lookup Results Highlight Card -->
+        <section id="resultSection" class="space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-500">
+                    Lookup Result <span id="resultCountBadge" class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700">0</span>
+                </h3>
+            </div>
+            <div id="resultCardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </section>
+
+        <!-- Full Directory Table -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-semibold text-slate-900">Saved Directory</h3>
+                    <p class="text-xs text-slate-500">All entries stored in your browser's local storage.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="filterCompany" class="text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="">All Workplaces</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            <th class="px-5 py-3.5">Name</th>
+                            <th class="px-5 py-3.5">Workplace</th>
+                            <th class="px-5 py-3.5">Role</th>
+                            <th class="px-5 py-3.5">Location</th>
+                            <th class="px-5 py-3.5">Code</th>
+                            <th class="px-5 py-3.5 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="directoryTableBody" class="divide-y divide-slate-100 text-sm">
+                        <!-- Rows populated dynamically via JS -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="emptyTableState" class="hidden py-12 text-center px-4">
+                <p class="text-slate-500 text-sm">No entries match your current filter.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>Workplace & Code Lookup — Sample records are placeholders; edit or add your own values.</p>
+            <button id="resetDemoBtn" class="text-indigo-600 hover:text-indigo-800 font-medium cursor-pointer">Reset sample data</button>
+        </div>
+    </footer>
+
+    <!-- Add / Edit Entry Modal -->
+    <div id="entryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Add New Entry</h3>
+                <button type="button" id="closeModalBtn" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg cursor-pointer" aria-label="Close modal">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="entryForm" class="p-6 space-y-4">
+                <input type="hidden" id="entryId">
+                <div>
+                    <label for="entryName" class="block text-sm font-medium text-slate-700 mb-1">Full Name <span class="text-rose-500">*</span></label>
+                    <input type="text" id="entryName" required placeholder="e.g. Marko Chin" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="entryWorkplace" class="block text-sm font-medium text-slate-700 mb-1">Workplace / Company <span class="text-rose-500">*</span></label>
+                        <input type="text" id="entryWorkplace" required placeholder="e.g. Horizon Labs" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="entryRole" class="block text-sm font-medium text-slate-700 mb-1">Role / Department</label>
+                        <input type="text" id="entryRole" placeholder="e.g. Software Engineer" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="entryLocation" class="block text-sm font-medium text-slate-700 mb-1">Location</label>
+                        <input type="text" id="entryLocation" placeholder="e.g. Bengaluru, India" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="entryCode" class="block text-sm font-medium text-slate-700 mb-1">Code <span class="text-rose-500">*</span></label>
+                        <input type="text" id="entryCode" required placeholder="e.g. EMP-1042" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label for="entryNotes" class="block text-sm font-medium text-slate-700 mb-1">Notes (optional)</label>
+                    <textarea id="entryNotes" rows="2" placeholder="Add desk number, building, or placeholder note..." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+                <div class="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+                    <button type="button" id="cancelModalBtn" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors cursor-pointer">Save Entry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Delete Confirmation Modal (No browser confirm()) -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 p-6 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+            </div>
+            <div>
+                <h4 class="text-base font-bold text-slate-900">Delete Entry?</h4>
+                <p class="text-sm text-slate-500 mt-1">Are you sure you want to remove <span id="deleteEntryName" class="font-semibold text-slate-700"></span>?</p>
+            </div>
+            <div class="flex items-center justify-center gap-3 pt-2">
+                <button type="button" id="cancelDeleteBtn" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">Cancel</button>
+                <button type="button" id="confirmDeleteBtn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition-colors cursor-pointer">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+            <span id="toastMessage">Copied to clipboard</span>
+        </div>
+    </div>
+
+    <script>
+        // Storage key for localStorage persistence
+        const STORAGE_KEY = 'workplace_code_lookup_entries_v1';
+
+        // Default realistic sample entries (with an editable placeholder for Marko Chin)
+        const DEFAULT_ENTRIES = [
+            {
+                id: 'demo-marko-chin',
+                name: 'Marko Chin',
+                workplace: 'Placeholder Corp (Edit me)',
+                role: 'Sample Profile',
+                location: 'Update with real location',
+                code: 'MC-DEMO-001',
+                notes: 'Demo placeholder entry. Click Edit to enter the real workplace and code.'
+            },
+            {
+                id: 'sample-2',
+                name: 'Priya Nair',
+                workplace: 'Northstar Logistics',
+                role: 'Operations Lead',
+                location: 'Bengaluru, India',
+                code: 'BLR-204',
+                notes: 'Floor 4, East Wing'
+            },
+            {
+                id: 'sample-3',
+                name: 'Daniel Brooks',
+                workplace: 'Horizon Cloud Systems',
+                role: 'Site Reliability Engineer',
+                location: 'Singapore',
+                code: 'SG-SRE-88',
+                notes: 'Data Center Access Group B'
+            },
+            {
+                id: 'sample-4',
+                name: 'Aisha Khan',
+                workplace: 'Vertex Design Studio',
+                role: 'Product Designer',
+                location: 'Mumbai, India',
+                code: 'VDS-419',
+                notes: 'Main Studio Desk 12'
+            }
+        ];
+
+        // State
+        let entries = [];
+        let pendingDeleteId = null;
+        let toastTimer = null;
+
+        // DOM Elements
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const lookupForm = document.getElementById('lookupForm');
+        const resultCardsContainer = document.getElementById('resultCardsContainer');
+        const resultCountBadge = document.getElementById('resultCountBadge');
+        const directoryTableBody = document.getElementById('directoryTableBody');
+        const emptyTableState = document.getElementById('emptyTableState');
+        const filterCompany = document.getElementById('filterCompany');
+
+        const entryModal = document.getElementById('entryModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const entryForm = document.getElementById('entryForm');
+        const entryIdInput = document.getElementById('entryId');
+        const entryNameInput = document.getElementById('entryName');
+        const entryWorkplaceInput = document.getElementById('entryWorkplace');
+        const entryRoleInput = document.getElementById('entryRole');
+        const entryLocationInput = document.getElementById('entryLocation');
+        const entryCodeInput = document.getElementById('entryCode');
+        const entryNotesInput = document.getElementById('entryNotes');
+
+        const deleteModal = document.getElementById('deleteModal');
+        const deleteEntryName = document.getElementById('deleteEntryName');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        // Utility: Escape HTML to prevent XSS
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Utility: Show Toast Notification
+        function showToast(msg) {
+            toastMessage.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 2400);
+        }
+
+        // Utility: Copy code using document.execCommand for iframe compatibility
+        function copyCode(codeText) {
+            try {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = codeText;
+                tempInput.setAttribute('readonly', '');
+                tempInput.style.position = 'absolute';
+                tempInput.style.left = '-9999px';
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast(`Copied code: ${codeText}`);
+            } catch (err) {
+                showToast('Unable to copy code');
+            }
+        }
+
+        // Persistence: Load & Save entries
+        function loadEntries() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        entries = parsed;
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to read localStorage:', err);
+            }
+            entries = [...DEFAULT_ENTRIES];
+            saveEntries();
+        }
+
+        function saveEntries() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+            } catch (err) {
+                console.error('Failed to save to localStorage:', err);
+            }
+        }
+
+        // Filter helper
+        function getFilteredEntries(query, companyFilter) {
+            const q = (query || '').trim().toLowerCase();
+            return entries.filter(item => {
+                const matchesCompany = !companyFilter || item.workplace === companyFilter;
+                if (!matchesCompany) return false;
+                if (!q) return true;
+                return [item.name, item.workplace, item.role, item.location, item.code, item.notes]
+                    .some(field => (field || '').toLowerCase().includes(q));
+            });
+        }
+
+        // Populate Workplace filter dropdown
+        function updateCompanyFilterOptions() {
+            const currentVal = filterCompany.value;
+            const companies = [...new Set(entries.map(e => e.workplace).filter(Boolean))].sort();
+            filterCompany.innerHTML = '<option value="">All Workplaces</option>' +
+                companies.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            if (companies.includes(currentVal)) {
+                filterCompany.value = currentVal;
+            }
+        }
+
+        // Render Lookup Result Cards
+        function renderResults() {
+            const query = searchInput.value;
+            const matches = getFilteredEntries(query, filterCompany.value);
+            resultCountBadge.textContent = matches.length;
+
+            if (matches.length === 0) {
+                resultCardsContainer.innerHTML = `
+                    <div class="md:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+                        <p class="text-sm font-medium text-slate-700">No workplace or code found for "${escapeHtml(query)}"</p>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">You can add it right now and save it to your directory.</p>
+                        <button type="button" onclick="openModalWithQuery()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-xl cursor-pointer transition-colors">
+                            + Add "${escapeHtml(query || 'New Entry')}"
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            resultCardsContainer.innerHTML = matches.map(item => `
+                <article class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow p-5 flex flex-col justify-between gap-4">
+                    <div class="space-y-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <h4 class="text-lg font-bold text-slate-900 leading-snug">${escapeHtml(item.name)}</h4>
+                                <p class="text-sm font-medium text-indigo-600">${escapeHtml(item.workplace)}</p>
+                            </div>
+                            <button
+                                type="button"
+                                onclick="copyCode('${escapeHtml(item.code)}')"
+                                class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-indigo-50 text-slate-800 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold transition-colors cursor-pointer shrink-0"
+                                title="Click to copy code"
+                            >
+                                <span>${escapeHtml(item.code)}</span>
+                                <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 pt-1">
+                            <div class="bg-slate-50 rounded-xl px-3 py-2">
+                                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Role</span>
+                                <span class="font-medium text-slate-800">${escapeHtml(item.role || '—')}</span>
+                            </div>
+                            <div class="bg-slate-50 rounded-xl px-3 py-2">
+                                <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Location</span>
+                                <span class="font-medium text-slate-800">${escapeHtml(item.location || '—')}</span>
+                            </div>
+                        </div>
+                        ${item.notes ? `<p class="text-xs text-slate-500 leading-relaxed">${escapeHtml(item.notes)}</p>` : ''}
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <button
+                            type="button"
+                            onclick="copyCode('${escapeHtml(item.code)}')"
+                            class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                        >
+                            Copy Code
+                        </button>
+                        <div class="flex items-center gap-3">
+                            <button type="button" onclick="editEntry('${escapeHtml(item.id)}')" class="text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer">Edit</button>
+                            <button type="button" onclick="promptDelete('${escapeHtml(item.id)}')" class="text-xs font-medium text-rose-500 hover:text-rose-700 cursor-pointer">Delete</button>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // Render Directory Table
+        function renderTable() {
+            const matches = getFilteredEntries(searchInput.value, filterCompany.value);
+            if (matches.length === 0) {
+                directoryTableBody.innerHTML = '';
+                emptyTableState.classList.remove('hidden');
+                return;
+            }
+            emptyTableState.classList.add('hidden');
+            directoryTableBody.innerHTML = matches.map(item => `
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="px-5 py-3.5 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(item.name)}</td>
+                    <td class="px-5 py-3.5 text-slate-700 whitespace-nowrap">${escapeHtml(item.workplace)}</td>
+                    <td class="px-5 py-3.5 text-slate-500 whitespace-nowrap">${escapeHtml(item.role || '—')}</td>
+                    <td class="px-5 py-3.5 text-slate-500 whitespace-nowrap">${escapeHtml(item.location || '—')}</td>
+                    <td class="px-5 py-3.5 whitespace-nowrap">
+                        <button
+                            type="button"
+                            onclick="copyCode('${escapeHtml(item.code)}')"
+                            class="inline-flex items-center gap-1 font-mono text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 transition-colors cursor-pointer"
+                            title="Click to copy"
+                        >
+                            ${escapeHtml(item.code)}
+                        </button>
+                    </td>
+                    <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-2">
+                        <button type="button" onclick="editEntry('${escapeHtml(item.id)}')" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer">Edit</button>
+                        <button type="button" onclick="promptDelete('${escapeHtml(item.id)}')" class="text-xs font-medium text-rose-500 hover:text-rose-700 cursor-pointer">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function refreshUI() {
+            clearSearchBtn.classList.toggle('hidden', !searchInput.value.trim());
+            updateCompanyFilterOptions();
+            renderResults();
+            renderTable();
+        }
+
+        // Modal controls
+        function openAddModal(prefillName = '') {
+            modalTitle.textContent = 'Add New Entry';
+            entryIdInput.value = '';
+            entryForm.reset();
+            if (prefillName) entryNameInput.value = prefillName;
+            entryModal.classList.remove('hidden');
+            entryModal.classList.add('flex');
+            entryNameInput.focus();
+        }
+
+        window.openModalWithQuery = function () {
+            openAddModal(searchInput.value.trim());
+        };
+
+        window.editEntry = function (id) {
+            const item = entries.find(e => e.id === id);
+            if (!item) return;
+            modalTitle.textContent = 'Edit Entry';
+            entryIdInput.value = item.id;
+            entryNameInput.value = item.name;
+            entryWorkplaceInput.value = item.workplace;
+            entryRoleInput.value = item.role || '';
+            entryLocationInput.value = item.location || '';
+            entryCodeInput.value = item.code;
+            entryNotesInput.value = item.notes || '';
+            entryModal.classList.remove('hidden');
+            entryModal.classList.add('flex');
+            entryNameInput.focus();
+        };
+
+        function closeEntryModal() {
+            entryModal.classList.add('hidden');
+            entryModal.classList.remove('flex');
+        }
+
+        window.promptDelete = function (id) {
+            const item = entries.find(e => e.id === id);
+            if (!item) return;
+            pendingDeleteId = id;
+            deleteEntryName.textContent = item.name;
+            deleteModal.classList.remove('hidden');
+            deleteModal.classList.add('flex');
+        };
+
+        function closeDeleteModal() {
+            pendingDeleteId = null;
+            deleteModal.classList.add('hidden');
+            deleteModal.classList.remove('flex');
+        }
+
+        // Event Listeners
+        searchInput.addEventListener('input', refreshUI);
+        filterCompany.addEventListener('change', refreshUI);
+
+        lookupForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            refreshUI();
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            searchInput.focus();
+            refreshUI();
+        });
+
+        document.querySelectorAll('.quick-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                searchInput.value = chip.dataset.query;
+                refreshUI();
+            });
+        });
+
+        document.getElementById('openAddModalBtn').addEventListener('click', () => openAddModal());
+        document.getElementById('closeModalBtn').addEventListener('click', closeEntryModal);
+        document.getElementById('cancelModalBtn').addEventListener('click', closeEntryModal);
+
+        entryModal.addEventListener('click', (e) => {
+            if (e.target === entryModal) closeEntryModal();
+        });
+
+        entryForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = entryIdInput.value;
+            const payload = {
+                id: id || 'entry-' + Date.now(),
+                name: entryNameInput.value.trim(),
+                workplace: entryWorkplaceInput.value.trim(),
+                role: entryRoleInput.value.trim(),
+                location: entryLocationInput.value.trim(),
+                code: entryCodeInput.value.trim(),
+                notes: entryNotesInput.value.trim()
+            };
+
+            if (id) {
+                const idx = entries.findIndex(item => item.id === id);
+                if (idx !== -1) entries[idx] = payload;
+                showToast('Entry updated');
+            } else {
+                entries.unshift(payload);
+                showToast('New entry saved');
+            }
+
+            saveEntries();
+            closeEntryModal();
+            refreshUI();
+        });
+
+        document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+        document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+            if (pendingDeleteId) {
+                entries = entries.filter(item => item.id !== pendingDeleteId);
+                saveEntries();
+                refreshUI();
+                showToast('Entry deleted');
+            }
+            closeDeleteModal();
+        });
+
+        deleteModal.addEventListener('click', (e) => {
+            if (e.target === deleteModal) closeDeleteModal();
+        });
+
+        document.getElementById('resetDemoBtn').addEventListener('click', () => {
+            entries = [...DEFAULT_ENTRIES];
+            saveEntries();
+            searchInput.value = '';
+            filterCompany.value = '';
+            refreshUI();
+            showToast('Sample data restored');
+        });
+
+        // Initialize app
+        loadEntries();
+        refreshUI();
+    </script>
+</body>
+</html>
